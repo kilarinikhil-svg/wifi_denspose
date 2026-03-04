@@ -33,7 +33,7 @@ class SensingService {
     // Connection state: disconnected | connecting | connected | reconnecting | simulated
     this._state = 'disconnected';
     // Data-source label exposed to the UI:
-    //   "live"              — real ESP32 hardware connected
+    //   "live"              — real server data (ESP32 CSI or WiFi RSSI)
     //   "server-simulated"  — server is running but using synthetic data (no hardware)
     //   "reconnecting"      — WebSocket disconnected, retrying
     //   "simulated"         — client-side fallback simulation (server unreachable)
@@ -91,7 +91,7 @@ class SensingService {
 
   /**
    * Current data source label.
-   * "live"         — frames are arriving from the real ESP32 over WebSocket
+   * "live"         — frames are arriving from the real backend stream
    * "reconnecting" — WebSocket disconnected; actively retrying, no frames emitted
    * "simulated"    — max reconnect attempts exhausted; emitting synthetic frames
    */
@@ -290,9 +290,15 @@ class SensingService {
    */
   _applyServerSource(rawSource) {
     this._serverSource = rawSource;
-    if (rawSource === 'esp32' || rawSource === 'wifi' || rawSource === 'live') {
+    const normalized = String(rawSource || '').trim().toLowerCase();
+    if (
+      normalized === 'live' ||
+      normalized.startsWith('esp32') ||
+      normalized.startsWith('wifi') ||
+      normalized.startsWith('windows')
+    ) {
       this._setDataSource('live');
-    } else if (rawSource === 'simulated' || rawSource === 'simulate') {
+    } else if (normalized === 'simulated' || normalized === 'simulate') {
       this._setDataSource('server-simulated');
     } else {
       // Unknown source — show as server-simulated to be safe
